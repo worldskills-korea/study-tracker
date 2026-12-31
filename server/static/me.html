@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내 통계 🌸</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/design/colors_and_type.css">
+<link rel="stylesheet" href="/static/design/components.css">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:var(--st-bg); --surface:var(--st-surface); --primary:var(--st-primary);
+  --text:var(--st-fg1); --text-light:var(--st-fg2); --muted:var(--st-fg3);
+  --border:var(--st-border); --shadow:var(--st-shadow-card);
+  --mint:var(--st-mint); --blue:var(--st-blue);
+}
+body { font-family: var(--st-font); background: var(--st-bg); color: var(--st-fg1); min-height:100vh; }
+
+/* Egg hero */
+.egg-hero {
+  background:var(--surface); border:1.5px solid var(--border); border-radius:24px;
+  padding:28px; margin-bottom:24px; display:flex; align-items:center; gap:28px;
+  box-shadow:var(--shadow);
+}
+.egg-hero-visual { position:relative; width:120px; height:120px; flex-shrink:0; }
+.egg-big {
+  position:absolute; top:14px; left:14px; right:14px; bottom:14px;
+  border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 16px rgba(0,0,0,0.1); overflow:hidden;
+}
+.egg-big.animal { border-radius:50%; }
+.egg-big.hatched { animation:pop 0.6s ease; }
+@keyframes pop { 0%{transform:scale(0.6)} 70%{transform:scale(1.15)} 100%{transform:scale(1)} }
+.egg-hero-info { flex:1; }
+.egg-hero-title { font-size:1.5rem; font-weight:900; margin-bottom:4px; }
+.egg-hero-stage { font-size:0.9rem; font-weight:700; color:var(--primary); margin-bottom:12px; }
+.egg-progress-wrap { background:rgba(200,180,220,0.15); border-radius:99px; height:10px; overflow:hidden; margin-bottom:6px; }
+.egg-progress-bar { height:100%; border-radius:99px; transition:width 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+.egg-progress-label { font-size:0.8rem; font-weight:700; color:var(--text-light); }
+.egg-next { font-size:0.82rem; font-weight:600; color:var(--muted); margin-top:4px; }
+
+.period-selector { display:flex; gap:5px; margin-bottom:24px; }
+.period-btn { background:rgba(200,180,220,0.12); border:1.5px solid var(--border); color:var(--text-light); padding:8px 18px; border-radius:99px; cursor:pointer; font-size:0.85rem; font-weight:700; font-family:'Nunito',sans-serif; transition:all 0.2s; }
+.period-btn.active { background:linear-gradient(135deg,var(--primary),#c77dff); border-color:transparent; color:white; box-shadow:0 2px 10px rgba(255,143,171,0.35); }
+
+.summary-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:28px; }
+.summary-card { background:var(--surface); border:1.5px solid var(--border); border-radius:18px; padding:18px 16px; box-shadow:var(--shadow); animation:fadeUp 0.5s ease both; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.summary-card:nth-child(1){animation-delay:0.05s} .summary-card:nth-child(2){animation-delay:0.1s} .summary-card:nth-child(3){animation-delay:0.15s} .summary-card:nth-child(4){animation-delay:0.2s}
+.summary-label { font-size:0.7rem; font-weight:800; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+.summary-value { font-size:1.8rem; font-weight:900; background:linear-gradient(135deg,var(--primary),#c77dff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1; }
+.summary-sub { font-size:0.72rem; font-weight:600; color:var(--muted); margin-top:5px; }
+
+.section { margin-bottom:28px; }
+.section-title { font-size:0.8rem; font-weight:800; color:var(--text-light); letter-spacing:1px; text-transform:uppercase; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.section-title::after { content:''; flex:1; height:1.5px; background:linear-gradient(90deg,var(--border),transparent); border-radius:99px; }
+
+.chart-container { background:var(--surface); border:1.5px solid var(--border); border-radius:18px; padding:20px 18px 14px; box-shadow:var(--shadow); }
+.daily-chart { display:flex; align-items:flex-end; gap:3px; height:120px; }
+.day-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:default; position:relative; }
+.day-bar { width:100%; border-radius:6px 6px 0 0; min-height:2px; transition:opacity 0.2s; }
+.day-bar:hover { opacity:0.75; }
+.day-label { font-size:0.58rem; font-weight:700; color:var(--muted); }
+.tip { position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--surface); border:1.5px solid var(--border); border-radius:10px; padding:6px 10px; font-size:0.72rem; font-weight:700; white-space:nowrap; pointer-events:none; display:none; z-index:10; box-shadow:0 4px 16px rgba(180,120,200,0.15); }
+.day-col:hover .tip { display:block; }
+
+.weekly-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.week-card { background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:16px 14px; box-shadow:var(--shadow); transition:border-color 0.2s, transform 0.2s; }
+.week-card:hover { border-color:rgba(255,143,171,0.35); transform:translateY(-2px); }
+.week-label { font-size:0.72rem; font-weight:800; color:var(--text-light); margin-bottom:3px; }
+.week-date { font-size:0.65rem; font-weight:600; color:var(--muted); margin-bottom:7px; }
+.week-value { font-size:1.5rem; font-weight:900; color:var(--primary); line-height:1; }
+.week-sub { font-size:0.7rem; font-weight:600; color:var(--muted); margin-top:3px; }
+.goal-bar-wrap { background:rgba(200,180,220,0.15); border-radius:99px; height:4px; margin-top:8px; overflow:hidden; }
+.goal-bar { height:100%; border-radius:99px; transition:width 0.6s ease; }
+
+/* Heatmap */
+.heatmap-container { background:var(--surface); border:1.5px solid var(--border); border-radius:18px; padding:18px 16px 14px; box-shadow:var(--shadow); overflow-x:auto; }
+.heatmap-grid { display:flex; gap:3px; }
+.heatmap-week { display:flex; flex-direction:column; gap:3px; }
+.heatmap-cell { width:13px; height:13px; border-radius:3px; cursor:default; transition:opacity 0.15s; }
+.heatmap-cell:hover { opacity:0.75; }
+.heatmap-month-labels { display:flex; gap:3px; margin-bottom:4px; font-size:0.65rem; font-weight:700; color:var(--muted); }
+.heatmap-legend { display:flex; align-items:center; gap:5px; margin-top:10px; font-size:0.7rem; color:var(--muted); font-weight:600; }
+
+@media (max-width:640px) { .summary-grid{grid-template-columns:repeat(2,1fr)} .weekly-grid{grid-template-columns:repeat(2,1fr)} }
+
+/* Weekday pattern */
+.weekday-chart { display:flex; align-items:flex-end; gap:8px; height:100px; padding-top:16px; }
+.weekday-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.weekday-bar { width:100%; border-radius:6px 6px 0 0; min-height:2px; }
+.weekday-label { font-size:0.72rem; font-weight:800; color:var(--muted); }
+.weekday-value { font-size:0.62rem; font-weight:700; color:var(--text-light); }
+.weekday-insight { font-size:0.8rem; font-weight:700; color:var(--text-light); margin-top:10px; text-align:center; padding-top:8px; border-top:1.5px solid var(--border); }
+
+/* Absence stats */
+.absence-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.absence-stat { text-align:center; padding:12px 8px; }
+.absence-stat-val { font-size:1.8rem; font-weight:900; background:linear-gradient(135deg,#74b9ff,#a29bfe); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1; margin-bottom:4px; }
+.absence-stat-label { font-size:0.72rem; font-weight:700; color:var(--muted); }
+
+/* Wardrobe */
+.wardrobe-wrap { display:flex; gap:24px; align-items:flex-start; }
+.char-preview { flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:10px; }
+.char-frame { position:relative; width:110px; height:165px; background:linear-gradient(160deg,#fdf0ff,#fff0f8); border:2px solid var(--border); border-radius:20px; overflow:hidden; }
+.char-layer { position:absolute; inset:0; }
+.char-title-chip { font-size:0.74rem; font-weight:900; padding:4px 12px; border-radius:99px; border:1.5px solid currentColor; background:#fff; white-space:nowrap; }
+.char-points { font-size:1.1rem; font-weight:900; color:var(--primary); text-align:center; }
+.char-points-label { font-size:0.72rem; font-weight:700; color:var(--muted); }
+.wardrobe-right { flex:1; min-width:0; }
+.wardrobe-tabs { display:flex; gap:8px; margin-bottom:14px; }
+.wardrobe-tab { padding:7px 18px; border-radius:99px; border:1.5px solid var(--border); background:transparent; font-family:'Nunito',sans-serif; font-size:0.82rem; font-weight:700; color:var(--text-light); cursor:pointer; transition:all 0.18s; }
+.wardrobe-tab.active { background:linear-gradient(135deg,var(--primary),#c77dff); color:white; border-color:transparent; }
+.slot-label { font-size:0.7rem; font-weight:800; color:var(--text-light); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; margin-top:14px; }
+.slot-label:first-child { margin-top:0; }
+.item-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:8px; }
+/* 뽑기 */
+.gacha-box { text-align:center; padding:22px 16px; border:2px dashed var(--border); border-radius:18px; background:linear-gradient(160deg,#fdf0ff,#fff7fb); }
+.gacha-ball { font-size:2.6rem; line-height:1; margin-bottom:6px; }
+.gacha-ball.rolling { animation:gachaShake 0.5s ease-in-out infinite; }
+@keyframes gachaShake { 0%,100%{transform:translateX(0) rotate(0)} 25%{transform:translateX(-5px) rotate(-11deg)} 75%{transform:translateX(5px) rotate(11deg)} }
+.gacha-desc { font-size:0.8rem; font-weight:700; color:var(--text-light); margin-bottom:14px; }
+.gacha-btn { padding:10px 26px; border-radius:99px; border:none; background:linear-gradient(135deg,var(--primary),#c77dff); color:#fff; font-family:'Nunito',sans-serif; font-size:0.9rem; font-weight:800; cursor:pointer; transition:transform 0.15s, opacity 0.15s; }
+.gacha-btn:hover:not(:disabled) { transform:translateY(-2px); }
+.gacha-btn:disabled { opacity:0.45; cursor:not-allowed; }
+.gacha-result { margin-top:16px; padding:14px; border-radius:14px; background:#fff; border:1.5px solid var(--border); animation:gachaPop 0.32s ease-out; }
+@keyframes gachaPop { from{transform:scale(0.82);opacity:0} to{transform:scale(1);opacity:1} }
+.gacha-result-name { font-size:0.95rem; font-weight:900; margin-top:6px; }
+.gacha-result-tag { font-size:0.76rem; font-weight:800; margin-top:4px; }
+.item-card { background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:10px 6px; text-align:center; cursor:pointer; transition:all 0.18s; position:relative; }
+.item-card:hover { border-color:var(--primary); transform:translateY(-2px); box-shadow:0 4px 16px rgba(255,143,171,0.2); }
+.item-card.equipped { border-color:var(--primary); background:rgba(255,143,171,0.07); }
+.item-card.owned { border-color:#6bcb77; }
+.item-card-img { width:60px; height:60px; margin:0 auto 6px; position:relative; }
+.item-card-name { font-size:0.7rem; font-weight:800; color:var(--text); }
+.item-card-price { font-size:0.68rem; font-weight:700; color:var(--primary); margin-top:2px; }
+.item-card-badge { position:absolute; top:4px; right:4px; font-size:0.6rem; font-weight:800; padding:1px 5px; border-radius:99px; }
+.badge-owned { background:rgba(107,203,119,0.15); color:#27ae60; border:1px solid rgba(107,203,119,0.3); }
+.badge-equipped { background:rgba(255,143,171,0.15); color:var(--primary); border:1px solid rgba(255,143,171,0.3); }
+.empty-inventory { text-align:center; padding:32px 0; color:var(--muted); font-size:0.88rem; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="bg-dots"></div>
+<div class="blob blob-1"></div><div class="blob blob-2"></div><div class="blob blob-3"></div>
+<header class="app-header">
+  <div class="logo">🌸 내 통계</div>
+  <div class="right">
+    <span class="tag" id="myName"></span>
+    <a href="/dashboard" class="nav-btn">← 대시보드</a>
+    <a href="/feedback" class="nav-btn">💬 피드백</a>
+    <button class="nav-btn" onclick="openChangePwModal()">🔑 비밀번호</button>
+    <button class="nav-btn" onclick="logout()">로그아웃</button>
+  </div>
+</header>
+<div class="container" style="max-width:860px">
+  <div class="egg-hero" id="eggHero">
+    <div class="egg-hero-visual">
+      <svg width="120" height="120" viewBox="0 0 120 120" style="position:absolute;top:0;left:0">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(0,0,0,0.05)" stroke-width="6"/>
+        <circle cx="60" cy="60" r="50" fill="none" id="eggRingSvg" stroke="#ff8fab" stroke-width="6"
+          stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round" transform="rotate(-90 60 60)"
+          style="transition:stroke-dashoffset 1s ease"/>
+      </svg>
+      <div class="egg-big" id="eggBig"></div>
+    </div>
+    <div class="egg-hero-info">
+      <div class="egg-hero-title" id="eggTitle">내 알 🥚</div>
+      <div class="egg-hero-stage" id="eggStageLabel">알 단계</div>
+      <div class="egg-progress-wrap">
+        <div class="egg-progress-bar" id="eggProgressBar" style="width:0%"></div>
+      </div>
+      <div class="egg-progress-label" id="eggProgressLabel">0%</div>
+      <div class="egg-next" id="eggNext"></div>
+    </div>
+  </div>
+
+  <div class="period-selector">
+    <button class="period-btn active" onclick="loadStats(30, this)">30일</button>
+    <button class="period-btn" onclick="loadStats(60, this)">60일</button>
+    <button class="period-btn" onclick="loadStats(90, this)">90일</button>
+  </div>
+  <div class="summary-grid">
+    <div class="summary-card"><div class="summary-label">총 활동 시간</div><div class="summary-value" id="totalHours">–</div><div class="summary-sub" id="totalMinutes"></div></div>
+    <div class="summary-card"><div class="summary-label">출석일</div><div class="summary-value" id="attendDays">–</div><div class="summary-sub" id="attendRate"></div></div>
+    <div class="summary-card"><div class="summary-label">현재 연속</div><div class="summary-value" id="currentStreak">–</div><div class="summary-sub">일 연속</div></div>
+    <div class="summary-card"><div class="summary-label">최대 연속</div><div class="summary-value" id="maxStreak">–</div><div class="summary-sub">일 최고 기록</div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">📝 오늘 목표</div>
+    <div class="chart-container">
+      <div class="field-wrap"><label class="field-label">오늘 목표</label>
+        <textarea id="goalText" rows="3" maxlength="1000" placeholder="오늘 이루고 싶은 목표를 적어보세요" style="width:100%;resize:vertical;border:1.5px solid var(--border);border-radius:var(--st-r-md);padding:10px 12px;background:var(--surface);font-family:var(--st-font);font-weight:600;color:var(--text);font-size:0.88rem;outline:none;"></textarea>
+      </div>
+      <div class="field-wrap"><label class="field-label">노션 / 참고 링크 (선택)</label>
+        <input type="url" id="goalNotion" maxlength="500" placeholder="https://..." style="width:100%;border:1.5px solid var(--border);border-radius:var(--st-r-md);padding:10px 12px;background:var(--surface);font-family:var(--st-font);font-weight:600;color:var(--text);font-size:0.85rem;outline:none;">
+        <a id="goalNotionLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;font-size:0.78rem;font-weight:800;color:var(--primary);margin-top:6px;text-decoration:none;">🔗 링크 열기</a>
+      </div>
+      <div class="field-wrap"><label class="field-label">회고 / 달성 내용</label>
+        <textarea id="goalAchievement" rows="3" maxlength="2000" placeholder="오늘 무엇을 해냈는지 돌아봐요" style="width:100%;resize:vertical;border:1.5px solid var(--border);border-radius:var(--st-r-md);padding:10px 12px;background:var(--surface);font-family:var(--st-font);font-weight:600;color:var(--text);font-size:0.88rem;outline:none;"></textarea>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn-login" id="goalSaveBtn" style="margin:0;width:auto;padding:9px 22px;" onclick="saveGoalNote()">저장</button>
+        <span id="goalSaveMsg" style="font-size:0.8rem;font-weight:800;color:#27ae60;"></span>
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">📅 일별 활동 — 최근 <span id="periodLabel">30</span>일</div>
+    <div class="chart-container"><div class="daily-chart" id="dailyChart"></div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">📊 주간 요약 — 최근 4주</div>
+    <div class="weekly-grid" id="weeklyGrid"></div>
+  </div>
+  <div class="section">
+    <div class="section-title">🗓 활동 히트맵 — 최근 1년</div>
+    <div class="heatmap-container" id="heatmapContainer">
+      <div style="color:var(--muted);font-size:0.85rem;font-weight:600;text-align:center;padding:20px 0">로딩 중...</div>
+    </div>
+  </div>
+  <div class="section" id="weekdaySection" style="display:none">
+    <div class="section-title">📅 요일별 평균 패턴</div>
+    <div class="chart-container">
+      <div class="weekday-chart" id="weekdayChart"></div>
+      <div class="weekday-insight" id="weekdayInsight"></div>
+    </div>
+  </div>
+  <div class="section" id="absenceSection" style="display:none">
+    <div class="section-title">🚶 외출 통계 — 최근 30일</div>
+    <div class="chart-container">
+      <div class="absence-grid" id="absenceGrid"></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">🧸 내 캐릭터 꾸미기</div>
+    <div class="wardrobe-wrap">
+      <div class="char-preview">
+        <div class="char-frame" id="charFrame">
+          <div class="char-layer" id="layerBackground"></div>
+          <div class="char-layer" id="layerBase"></div>
+          <div class="char-layer" id="layerTop"></div>
+          <div class="char-layer" id="layerHat"></div>
+          <div class="char-layer" id="layerAccessory"></div>
+        </div>
+        <div class="char-title-chip" id="charTitleChip" style="display:none"></div>
+        <div class="char-points" id="myPointsDisplay">0</div>
+        <div class="char-points-label">포인트 💎</div>
+      </div>
+      <div class="wardrobe-right">
+        <div class="wardrobe-tabs">
+          <button class="wardrobe-tab active" onclick="switchWardrobeTab('shop', this)">🛍️ 상점</button>
+          <button class="wardrobe-tab" onclick="switchWardrobeTab('gacha', this)">🎲 뽑기</button>
+          <button class="wardrobe-tab" onclick="switchWardrobeTab('inventory', this)">👜 내 옷장</button>
+          <button class="wardrobe-tab" onclick="switchWardrobeTab('animal', this)">🥚 캐릭터 변경</button>
+          <button class="wardrobe-tab" onclick="switchWardrobeTab('log', this)">📜 내역</button>
+        </div>
+        <div id="wardrobeShop"></div>
+        <div id="wardrobeGacha" style="display:none"></div>
+        <div id="wardrobeInventory" style="display:none"></div>
+        <div id="wardrobeAnimal" style="display:none"></div>
+        <div id="wardrobeLog" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const EGG_COLORS = [
+    {bg:'#ffe4e1',from:'#ffb3c6',ring:'#ff8fab'},
+    {bg:'#fff3e0',from:'#ffcc80',ring:'#ffb347'},
+    {bg:'#fff8e1',from:'#ffe082',ring:'#ffd700'},
+    {bg:'#f3e5f5',from:'#ce93d8',ring:'#ba68c8'},
+    {bg:'#e8f5e9',from:'#a5d6a7',ring:'#66bb6a'},
+    {bg:'#fff3e0',from:'#ffab76',ring:'#ff7043'},
+    {bg:'#f5f5f5',from:'#e0e0e0',ring:'#9e9e9e'},
+    {bg:'#e3f2fd',from:'#90caf9',ring:'#42a5f5'},
+    {bg:'#e0f7fa',from:'#80deea',ring:'#26c6da'},
+  ];
+  const ANIMAL_NAMES = ['고양이','강아지','햄스터','토끼','개구리','여우','판다','코알라','벨루가'];
+  const THRESHOLDS = [0, 300, 900, 1800];
+  const STAGE_LABELS = ['알 🥚','금 가는 중 ✨','부화 중 🐣','부화 완료! 🎉'];
+
+  // SVG 동물 일러스트 (귀여운 치비 버전)
+  const ANIMAL_SVGS = [
+    // 0: 고양이 (복숭아, 하늘색 눈)
+    `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="24,44 17,14 43,34" fill="#FFCDB2"/><polygon points="76,44 83,14 57,34" fill="#FFCDB2"/><polygon points="27,41 21,18 41,33" fill="#FFAAC5"/><polygon points="73,41 79,18 59,33" fill="#FFAAC5"/><circle cx="50" cy="58" r="35" fill="#FFCDB2"/><circle cx="36" cy="52" r="12" fill="white"/><circle cx="64" cy="52" r="12" fill="white"/><circle cx="36" cy="53" r="8" fill="#5BC8E0"/><circle cx="64" cy="53" r="8" fill="#5BC8E0"/><circle cx="36" cy="53" r="5" fill="#1A1A2E"/><circle cx="64" cy="53" r="5" fill="#1A1A2E"/><circle cx="39" cy="50" r="2.5" fill="white"/><circle cx="67" cy="50" r="2.5" fill="white"/><polygon points="50,64 47,67 53,67" fill="#FF9BAA"/><path d="M47,68 Q50,72 53,68" stroke="#FF9BAA" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="65" r="9" fill="rgba(255,150,160,0.3)"/><circle cx="76" cy="65" r="9" fill="rgba(255,150,160,0.3)"/></svg>`,
+    // 1: 강아지 (골든, 처진 귀, 혀)
+    `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><ellipse cx="17" cy="60" rx="14" ry="22" fill="#C8900A"/><ellipse cx="83" cy="60" rx="14" ry="22" fill="#C8900A"/><circle cx="50" cy="53" r="34" fill="#F5C842"/><ellipse cx="50" cy="65" rx="16" ry="11" fill="#E8B430"/><circle cx="36" cy="46" r="12" fill="white"/><circle cx="64" cy="46" r="12" fill="white"/><circle cx="36" cy="47" r="8" fill="#4A2208"/><circle cx="64" cy="47" r="8" fill="#4A2208"/><circle cx="36" cy="47" r="4.5" fill="#1A0A00"/><circle cx="64" cy="47" r="4.5" fill="#1A0A00"/><circle cx="39" cy="44" r="2.5" fill="white"/><circle cx="67" cy="44" r="2.5" fill="white"/><ellipse cx="50" cy="61" rx="5.5" ry="4.5" fill="#1A1A1A"/><ellipse cx="50" cy="72" rx="6" ry="5.5" fill="#FF9999"/><line x1="50" y1="67" x2="50" y2="77" stroke="#FF8080" stroke-width="2"/><circle cx="27" cy="57" r="8" fill="rgba(255,160,100,0.3)"/><circle cx="73" cy="57" r="8" fill="rgba(255,160,100,0.3)"/></svg>`,
+    // 2: 햄스터 (황금, 통통한 볼)
+    `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="28" cy="27" r="13" fill="#F0C070"/><circle cx="72" cy="27" r="13" fill="#F0C070"/><circle cx="28" cy="27" r="8" fill="#FFAAB0"/><circle cx="72" cy="27" r="8" fill="#FFAAB0"/><ellipse cx="11" cy="63" rx="16" ry="13" fill="#F5C896"/><ellipse cx="89" cy="63" rx="16" ry="13" fill="#F5C896"/><circle cx="50" cy="55" r="33" fill="#F0C870"/><circle cx="37" cy="47" r="11" fill="white"/><circle cx="63" cy="47" r="11" fill="white"/><circle cx="37" cy="48" r="7" fill="#1A1020"/><circle cx="63" cy="48" r="7" fill="#1A1020"/><circle cx="40" cy="45" r="2.5" fill="white"/><circle cx="66" cy="45" r="2.5" fill="white"/><ellipse cx="50" cy="58" rx="3.5" ry="2.5" fill="#FF9090"/><path d="M47,62 Q50,66 53,62" stroke="#E07050" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="17" cy="61" r="8" fill="rgba(255,150,130,0.4)"/><circle cx="83" cy="61" r="8" fill="rgba(255,150,130,0.4)"/></svg>`,
+    // 3: 토끼 (라벤더, 긴 귀, 분홍 눈)
+    `<svg width="100%" height="100%" viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg"><ellipse cx="33" cy="24" rx="11" ry="27" fill="#EAE0F5"/><ellipse cx="67" cy="24" rx="11" ry="27" fill="#EAE0F5"/><ellipse cx="33" cy="24" rx="6.5" ry="21" fill="#FFBBD8"/><ellipse cx="67" cy="24" rx="6.5" ry="21" fill="#FFBBD8"/><circle cx="50" cy="76" r="33" fill="#EAE0F5"/><circle cx="37" cy="70" r="11" fill="white"/><circle cx="63" cy="70" r="11" fill="white"/><circle cx="37" cy="71" r="7.5" fill="#E05080"/><circle cx="63" cy="71" r="7.5" fill="#E05080"/><circle cx="37" cy="71" r="4.5" fill="#8B1A4A"/><circle cx="63" cy="71" r="4.5" fill="#8B1A4A"/><circle cx="40" cy="68" r="2" fill="white"/><circle cx="66" cy="68" r="2" fill="white"/><ellipse cx="50" cy="81" rx="3" ry="2" fill="#FFAAC8"/><path d="M47,84 Q50,88 53,84" stroke="#FFAAC8" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="28" cy="80" r="8" fill="rgba(255,160,200,0.3)"/><circle cx="72" cy="80" r="8" fill="rgba(255,160,200,0.3)"/></svg>`,
+    // 4: 개구리 (초록, 튀어나온 눈, 큰 미소)
+    `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="33" cy="32" r="16" fill="#6DD47E"/><circle cx="67" cy="32" r="16" fill="#6DD47E"/><ellipse cx="50" cy="66" rx="37" ry="27" fill="#7ED68A"/><ellipse cx="50" cy="70" rx="25" ry="18" fill="#C0F0B8"/><circle cx="33" cy="31" r="12" fill="white"/><circle cx="67" cy="31" r="12" fill="white"/><circle cx="33" cy="32" r="8" fill="#1A3A18"/><circle cx="67" cy="32" r="8" fill="#1A3A18"/><circle cx="33" cy="32" r="5" fill="#0A1A08"/><circle cx="67" cy="32" r="5" fill="#0A1A08"/><circle cx="36" cy="29" r="2.5" fill="white"/><circle cx="70" cy="29" r="2.5" fill="white"/><circle cx="45" cy="56" r="2.5" fill="#4A9A50"/><circle cx="55" cy="56" r="2.5" fill="#4A9A50"/><path d="M26,70 Q50,86 74,70" stroke="#3A8040" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="21" cy="70" r="8" fill="rgba(140,230,140,0.4)"/><circle cx="79" cy="70" r="8" fill="rgba(140,230,140,0.4)"/></svg>`,
+    // 5: 여우 (주황, 뾰족 귀, 흰 주둥이)
+    `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="20,50 13,18 44,36" fill="#E8742C"/><polygon points="80,50 87,18 56,36" fill="#E8742C"/><polygon points="23,47 17,22 42,35" fill="#FFBBB0"/><polygon points="77,47 83,22 58,35" fill="#FFBBB0"/><circle cx="50" cy="57" r="34" fill="#E8742C"/><ellipse cx="50" cy="69" rx="22" ry="15" fill="#FFF5EE"/><circle cx="35" cy="50" r="12" fill="white"/><circle cx="65" cy="50" r="12" fill="white"/><circle cx="35" cy="51" r="8" fill="#3A1E08"/><circle cx="65" cy="51" r="8" fill="#3A1E08"/><circle cx="35" cy="51" r="5" fill="#1A0A00"/><circle cx="65" cy="51" r="5" fill="#1A0A00"/><circle cx="38" cy="48" r="2.5" fill="white"/><circle cx="68" cy="48" r="2.5" fill="white"/><ellipse cx="50" cy="64" rx="4.5" ry="3.5" fill="#1A1A1A"/><path d="M47,68 Q50,73 53,68" stroke="#C06030" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="25" cy="63" r="8" fill="rgba(255,130,80,0.25)"/><circle cx="75" cy="63" r="8" fill="rgba(255,130,80,0.25)"/></svg>`,
+    // 6: 판다 (흑백, 눈 패치)
+    `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="25" cy="25" r="16" fill="#2A2A2A"/><circle cx="75" cy="25" r="16" fill="#2A2A2A"/><circle cx="50" cy="58" r="35" fill="#F8F8F5"/><ellipse cx="35" cy="51" rx="14" ry="12" fill="#2A2A2A" transform="rotate(-10 35 51)"/><ellipse cx="65" cy="51" rx="14" ry="12" fill="#2A2A2A" transform="rotate(10 65 51)"/><circle cx="35" cy="52" r="9" fill="white"/><circle cx="65" cy="52" r="9" fill="white"/><circle cx="35" cy="53" r="6" fill="#1A1A1A"/><circle cx="65" cy="53" r="6" fill="#1A1A1A"/><circle cx="38" cy="50" r="2.5" fill="white"/><circle cx="68" cy="50" r="2.5" fill="white"/><ellipse cx="50" cy="66" rx="5" ry="4" fill="#1A1A1A"/><path d="M46,70 Q50,75 54,70" stroke="#555" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="27" cy="67" r="8" fill="rgba(255,160,180,0.25)"/><circle cx="73" cy="67" r="8" fill="rgba(255,160,180,0.25)"/></svg>`,
+    // 7: 코알라 (회색, 큰 귀, 큰 코)
+    `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="36" r="22" fill="#A898B8"/><circle cx="84" cy="36" r="22" fill="#A898B8"/><circle cx="16" cy="36" r="14" fill="#C8BAD8"/><circle cx="84" cy="36" r="14" fill="#C8BAD8"/><circle cx="50" cy="60" r="32" fill="#B8AECA"/><circle cx="37" cy="54" r="11" fill="white"/><circle cx="63" cy="54" r="11" fill="white"/><circle cx="37" cy="55" r="7.5" fill="#2A2050"/><circle cx="63" cy="55" r="7.5" fill="#2A2050"/><circle cx="37" cy="55" r="4.5" fill="#110E28"/><circle cx="63" cy="55" r="4.5" fill="#110E28"/><circle cx="40" cy="52" r="2.5" fill="white"/><circle cx="66" cy="52" r="2.5" fill="white"/><ellipse cx="50" cy="67" rx="10" ry="8" fill="#5A4878"/><ellipse cx="47" cy="65" rx="3.5" ry="2.5" fill="rgba(255,255,255,0.25)"/><path d="M44,75 Q50,81 56,75" stroke="#7A6898" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="65" r="8" fill="rgba(200,180,230,0.4)"/><circle cx="74" cy="65" r="8" fill="rgba(200,180,230,0.4)"/></svg>`,
+    // 8: 벨루가 (옆모습, 메론 이마, 굵은 테두리)
+    `<svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M18,56 Q10,30 26,16 Q46,4 68,14 Q86,22 90,46 Q94,68 78,78 Q56,90 30,80 Q12,72 18,56 Z" fill="#C8E0F4" stroke="#1A1A2E" stroke-width="3.5" stroke-linejoin="round"/><path d="M20,68 Q36,84 58,80 Q74,74 82,62" stroke="#E6F4FC" stroke-width="13" fill="none" stroke-linecap="round" opacity="0.8"/><circle cx="25" cy="40" r="7.5" fill="white" stroke="#1A1A2E" stroke-width="2"/><circle cx="26.5" cy="41" r="4.8" fill="#1A1A2E"/><circle cx="28.5" cy="39" r="1.8" fill="white"/><path d="M32,52 Q42,62 52,56" stroke="#1A1A2E" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52,70 Q60,86 70,84 Q64,74 52,70 Z" fill="#9EC8E0" stroke="#1A1A2E" stroke-width="2.5" stroke-linejoin="round"/><path d="M83,40 Q96,28 98,40 Q94,50 98,60 Q96,72 83,60 Q87,50 83,40 Z" fill="#9EC8E0" stroke="#1A1A2E" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="60" r="7" fill="rgba(120,190,230,0.3)"/></svg>`
+  ];
+
+  // 전신 SVG (viewBox 0 0 100 150) - 옷장 캐릭터 프리뷰용
+  const ANIMAL_FULL_SVGS = [
+    // 0: 고양이
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><polygon points="24,26 16,4 40,18" fill="#FFCDB2"/><polygon points="76,26 84,4 60,18" fill="#FFCDB2"/><polygon points="27,24 20,8 38,17" fill="#FFAAC5"/><polygon points="73,24 80,8 62,17" fill="#FFAAC5"/><circle cx="50" cy="42" r="28" fill="#FFCDB2"/><circle cx="38" cy="38" r="9" fill="white"/><circle cx="62" cy="38" r="9" fill="white"/><circle cx="38" cy="39" r="6" fill="#5BC8E0"/><circle cx="62" cy="39" r="6" fill="#5BC8E0"/><circle cx="38" cy="39" r="3.5" fill="#1A1A2E"/><circle cx="62" cy="39" r="3.5" fill="#1A1A2E"/><circle cx="40" cy="37" r="1.8" fill="white"/><circle cx="64" cy="37" r="1.8" fill="white"/><polygon points="50,48 48,51 52,51" fill="#FF9BAA"/><path d="M47,52 Q50,55 53,52" stroke="#FF9BAA" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="30" cy="47" r="6" fill="rgba(255,150,160,0.3)"/><circle cx="70" cy="47" r="6" fill="rgba(255,150,160,0.3)"/><line x1="16" y1="43" x2="36" y2="45" stroke="rgba(200,180,200,0.8)" stroke-width="1"/><line x1="16" y1="47" x2="36" y2="47" stroke="rgba(200,180,200,0.8)" stroke-width="1"/><line x1="64" y1="45" x2="84" y2="43" stroke="rgba(200,180,200,0.8)" stroke-width="1"/><line x1="64" y1="47" x2="84" y2="47" stroke="rgba(200,180,200,0.8)" stroke-width="1"/><ellipse cx="50" cy="75" rx="14" ry="8" fill="#FFCDB2"/><ellipse cx="50" cy="100" rx="16" ry="23" fill="#FFCDB2"/><ellipse cx="33" cy="105" rx="7" ry="11" fill="#FFCDB2" transform="rotate(12 33 105)"/><ellipse cx="67" cy="105" rx="7" ry="11" fill="#FFCDB2" transform="rotate(-12 67 105)"/><ellipse cx="38" cy="132" rx="8" ry="11" fill="#FFCDB2"/><ellipse cx="62" cy="132" rx="8" ry="11" fill="#FFCDB2"/><ellipse cx="38" cy="142" rx="8" ry="5" fill="#FFAAC5"/><ellipse cx="62" cy="142" rx="8" ry="5" fill="#FFAAC5"/><path d="M66,112 Q84,104 80,122 Q76,136 65,130" stroke="#FFCDB2" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`,
+    // 1: 강아지
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><ellipse cx="18" cy="38" rx="12" ry="19" fill="#C8900A"/><ellipse cx="82" cy="38" rx="12" ry="19" fill="#C8900A"/><circle cx="50" cy="42" r="28" fill="#F5C842"/><ellipse cx="50" cy="54" rx="14" ry="10" fill="#E8B430"/><circle cx="38" cy="36" r="9.5" fill="white"/><circle cx="62" cy="36" r="9.5" fill="white"/><circle cx="38" cy="37" r="6.5" fill="#4A2208"/><circle cx="62" cy="37" r="6.5" fill="#4A2208"/><circle cx="38" cy="37" r="3.8" fill="#1A0A00"/><circle cx="62" cy="37" r="3.8" fill="#1A0A00"/><circle cx="40" cy="35" r="2" fill="white"/><circle cx="64" cy="35" r="2" fill="white"/><ellipse cx="50" cy="51" rx="5" ry="4" fill="#1A1A1A"/><ellipse cx="50" cy="59" rx="5" ry="4.5" fill="#FF9999"/><line x1="50" y1="55" x2="50" y2="63" stroke="#FF8080" stroke-width="1.5"/><circle cx="28" cy="46" r="6" fill="rgba(255,160,100,0.3)"/><circle cx="72" cy="46" r="6" fill="rgba(255,160,100,0.3)"/><ellipse cx="50" cy="75" rx="14" ry="8" fill="#F5C842"/><ellipse cx="50" cy="100" rx="16" ry="23" fill="#F5C842"/><ellipse cx="34" cy="106" rx="7" ry="11" fill="#F0BB3A" transform="rotate(10 34 106)"/><ellipse cx="66" cy="106" rx="7" ry="11" fill="#F0BB3A" transform="rotate(-10 66 106)"/><ellipse cx="38" cy="132" rx="8" ry="11" fill="#E8B430"/><ellipse cx="62" cy="132" rx="8" ry="11" fill="#E8B430"/><ellipse cx="38" cy="141" rx="8" ry="5" fill="#C8900A"/><ellipse cx="62" cy="141" rx="8" ry="5" fill="#C8900A"/><path d="M68,110 Q82,100 78,120" stroke="#C8900A" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`,
+    // 2: 햄스터
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><circle cx="30" cy="18" r="11" fill="#F0C070"/><circle cx="70" cy="18" r="11" fill="#F0C070"/><circle cx="30" cy="18" r="7" fill="#FFAAB0"/><circle cx="70" cy="18" r="7" fill="#FFAAB0"/><circle cx="50" cy="44" r="28" fill="#F0C870"/><ellipse cx="18" cy="52" rx="14" ry="11" fill="#F5C896"/><ellipse cx="82" cy="52" rx="14" ry="11" fill="#F5C896"/><circle cx="38" cy="38" r="9" fill="white"/><circle cx="62" cy="38" r="9" fill="white"/><circle cx="38" cy="39" r="6" fill="#1A1020"/><circle cx="62" cy="39" r="6" fill="#1A1020"/><circle cx="38" cy="39" r="3.5" fill="#0A0818"/><circle cx="62" cy="39" r="3.5" fill="#0A0818"/><circle cx="40" cy="37" r="2" fill="white"/><circle cx="64" cy="37" r="2" fill="white"/><ellipse cx="50" cy="50" rx="3" ry="2.2" fill="#FF9090"/><path d="M47,53 Q50,57 53,53" stroke="#E07050" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="20" cy="50" r="6" fill="rgba(255,150,130,0.4)"/><circle cx="80" cy="50" r="6" fill="rgba(255,150,130,0.4)"/><ellipse cx="50" cy="77" rx="15" ry="8" fill="#F0C870"/><ellipse cx="50" cy="104" rx="18" ry="25" fill="#F0C870"/><ellipse cx="34" cy="108" rx="7" ry="10" fill="#F0C070" transform="rotate(8 34 108)"/><ellipse cx="66" cy="108" rx="7" ry="10" fill="#F0C070" transform="rotate(-8 66 108)"/><ellipse cx="38" cy="133" rx="9" ry="11" fill="#F0C070"/><ellipse cx="62" cy="133" rx="9" ry="11" fill="#F0C070"/><ellipse cx="38" cy="142" rx="9" ry="5" fill="#FFAAB0"/><ellipse cx="62" cy="142" rx="9" ry="5" fill="#FFAAB0"/></svg>`,
+    // 3: 토끼
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><ellipse cx="34" cy="12" rx="9" ry="22" fill="#EAE0F5"/><ellipse cx="66" cy="12" rx="9" ry="22" fill="#EAE0F5"/><ellipse cx="34" cy="12" rx="5.5" ry="17" fill="#FFBBD8"/><ellipse cx="66" cy="12" rx="5.5" ry="17" fill="#FFBBD8"/><circle cx="50" cy="46" r="28" fill="#EAE0F5"/><circle cx="38" cy="40" r="9" fill="white"/><circle cx="62" cy="40" r="9" fill="white"/><circle cx="38" cy="41" r="6" fill="#E05080"/><circle cx="62" cy="41" r="6" fill="#E05080"/><circle cx="38" cy="41" r="3.5" fill="#8B1A4A"/><circle cx="62" cy="41" r="3.5" fill="#8B1A4A"/><circle cx="40" cy="39" r="1.8" fill="white"/><circle cx="64" cy="39" r="1.8" fill="white"/><ellipse cx="50" cy="51" rx="2.8" ry="2" fill="#FFAAC8"/><path d="M47,54 Q50,57 53,54" stroke="#FFAAC8" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="29" cy="49" r="6" fill="rgba(255,160,200,0.3)"/><circle cx="71" cy="49" r="6" fill="rgba(255,160,200,0.3)"/><ellipse cx="50" cy="77" rx="13" ry="6" fill="#EAE0F5"/><ellipse cx="50" cy="100" rx="15" ry="23" fill="#EAE0F5"/><ellipse cx="34" cy="105" rx="7" ry="11" fill="#E0D0EE" transform="rotate(10 34 105)"/><ellipse cx="66" cy="105" rx="7" ry="11" fill="#E0D0EE" transform="rotate(-10 66 105)"/><ellipse cx="37" cy="132" rx="8" ry="11" fill="#E0D0EE"/><ellipse cx="63" cy="132" rx="8" ry="11" fill="#E0D0EE"/><ellipse cx="37" cy="141" rx="8" ry="5" fill="#FFBBD8"/><ellipse cx="63" cy="141" rx="8" ry="5" fill="#FFBBD8"/><circle cx="50" cy="138" r="5" fill="#FFBBD8"/></svg>`,
+    // 4: 개구리
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><circle cx="28" cy="22" r="14" fill="#6DD47E"/><circle cx="72" cy="22" r="14" fill="#6DD47E"/><circle cx="28" cy="22" r="10" fill="white"/><circle cx="72" cy="22" r="10" fill="white"/><circle cx="28" cy="23" r="7" fill="#1A3A18"/><circle cx="72" cy="23" r="7" fill="#1A3A18"/><circle cx="28" cy="23" r="4" fill="#0A1A08"/><circle cx="72" cy="23" r="4" fill="#0A1A08"/><circle cx="30" cy="21" r="2" fill="white"/><circle cx="74" cy="21" r="2" fill="white"/><ellipse cx="50" cy="52" rx="30" ry="24" fill="#7ED68A"/><ellipse cx="50" cy="57" rx="20" ry="15" fill="#C0F0B8"/><ellipse cx="38" cy="46" r="2" fill="#4A9A50"/><ellipse cx="62" cy="46" r="2" fill="#4A9A50"/><path d="M32,62 Q50,74 68,62" stroke="#3A8040" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="24" cy="58" r="5" fill="rgba(140,230,140,0.4)"/><circle cx="76" cy="58" r="5" fill="rgba(140,230,140,0.4)"/><ellipse cx="50" cy="80" rx="16" ry="6" fill="#7ED68A"/><ellipse cx="50" cy="106" rx="20" ry="25" fill="#7ED68A"/><ellipse cx="50" cy="116" rx="14" ry="10" fill="#C0F0B8"/><ellipse cx="28" cy="110" rx="10" ry="7" fill="#6DD47E" transform="rotate(15 28 110)"/><ellipse cx="72" cy="110" rx="10" ry="7" fill="#6DD47E" transform="rotate(-15 72 110)"/><ellipse cx="32" cy="136" rx="12" ry="8" fill="#6DD47E"/><ellipse cx="68" cy="136" rx="12" ry="8" fill="#6DD47E"/><ellipse cx="22" cy="140" rx="8" ry="5" fill="#4ABB58"/><ellipse cx="38" cy="142" rx="8" ry="5" fill="#4ABB58"/><ellipse cx="62" cy="142" rx="8" ry="5" fill="#4ABB58"/><ellipse cx="78" cy="140" rx="8" ry="5" fill="#4ABB58"/></svg>`,
+    // 5: 여우
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><polygon points="22,30 14,6 42,22" fill="#E8742C"/><polygon points="78,30 86,6 58,22" fill="#E8742C"/><polygon points="25,28 18,10 40,21" fill="#FFBBB0"/><polygon points="75,28 82,10 60,21" fill="#FFBBB0"/><circle cx="50" cy="44" r="28" fill="#E8742C"/><ellipse cx="50" cy="56" rx="18" ry="12" fill="#FFF5EE"/><circle cx="38" cy="38" r="9.5" fill="white"/><circle cx="62" cy="38" r="9.5" fill="white"/><circle cx="38" cy="39" r="6.5" fill="#3A1E08"/><circle cx="62" cy="39" r="6.5" fill="#3A1E08"/><circle cx="38" cy="39" r="4" fill="#1A0A00"/><circle cx="62" cy="39" r="4" fill="#1A0A00"/><circle cx="40" cy="37" r="2" fill="white"/><circle cx="64" cy="37" r="2" fill="white"/><ellipse cx="50" cy="52" rx="4" ry="3" fill="#1A1A1A"/><path d="M47,55 Q50,59 53,55" stroke="#C06030" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="28" cy="48" r="5.5" fill="rgba(255,130,80,0.25)"/><circle cx="72" cy="48" r="5.5" fill="rgba(255,130,80,0.25)"/><ellipse cx="50" cy="76" rx="14" ry="7" fill="#E8742C"/><ellipse cx="50" cy="100" rx="16" ry="23" fill="#E8742C"/><ellipse cx="50" cy="108" rx="10" ry="8" fill="#FFF5EE"/><ellipse cx="33" cy="105" rx="7" ry="11" fill="#DC6A20" transform="rotate(12 33 105)"/><ellipse cx="67" cy="105" rx="7" ry="11" fill="#DC6A20" transform="rotate(-12 67 105)"/><ellipse cx="38" cy="132" rx="8" ry="11" fill="#DC6A20"/><ellipse cx="62" cy="132" rx="8" ry="11" fill="#DC6A20"/><ellipse cx="38" cy="141" rx="8" ry="5" fill="#C8580C"/><ellipse cx="62" cy="141" rx="8" ry="5" fill="#C8580C"/><path d="M67,115 Q86,105 84,125 Q82,140 68,135" stroke="#E8742C" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="84" cy="133" r="6" fill="#FFF5EE"/></svg>`,
+    // 6: 판다
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="18" r="15" fill="#2A2A2A"/><circle cx="76" cy="18" r="15" fill="#2A2A2A"/><circle cx="50" cy="46" r="28" fill="#F8F8F5"/><ellipse cx="36" cy="39" rx="12" ry="10" fill="#2A2A2A" transform="rotate(-10 36 39)"/><ellipse cx="64" cy="39" rx="12" ry="10" fill="#2A2A2A" transform="rotate(10 64 39)"/><circle cx="36" cy="40" r="7.5" fill="white"/><circle cx="64" cy="40" r="7.5" fill="white"/><circle cx="36" cy="41" r="5" fill="#1A1A1A"/><circle cx="64" cy="41" r="5" fill="#1A1A1A"/><circle cx="38" cy="39" r="2" fill="white"/><circle cx="66" cy="39" r="2" fill="white"/><ellipse cx="50" cy="54" rx="4.5" ry="3.5" fill="#1A1A1A"/><path d="M46,58 Q50,63 54,58" stroke="#555" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="28" cy="55" r="5.5" fill="rgba(255,160,180,0.25)"/><circle cx="72" cy="55" r="5.5" fill="rgba(255,160,180,0.25)"/><ellipse cx="50" cy="77" rx="14" ry="5" fill="#F8F8F5"/><ellipse cx="50" cy="100" rx="17" ry="24" fill="#2A2A2A"/><ellipse cx="50" cy="107" rx="10" ry="10" fill="#F8F8F5"/><ellipse cx="33" cy="106" rx="7" ry="11" fill="#1A1A1A" transform="rotate(10 33 106)"/><ellipse cx="67" cy="106" rx="7" ry="11" fill="#1A1A1A" transform="rotate(-10 67 106)"/><ellipse cx="38" cy="133" rx="8" ry="11" fill="#1A1A1A"/><ellipse cx="62" cy="133" rx="8" ry="11" fill="#1A1A1A"/><ellipse cx="38" cy="141" rx="8" ry="5" fill="#333"/><ellipse cx="62" cy="141" rx="8" ry="5" fill="#333"/></svg>`,
+    // 7: 코알라
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="30" r="20" fill="#A898B8"/><circle cx="84" cy="30" r="20" fill="#A898B8"/><circle cx="16" cy="30" r="13" fill="#C8BAD8"/><circle cx="84" cy="30" r="13" fill="#C8BAD8"/><circle cx="50" cy="48" r="28" fill="#B8AECA"/><circle cx="38" cy="42" r="9" fill="white"/><circle cx="62" cy="42" r="9" fill="white"/><circle cx="38" cy="43" r="6.2" fill="#2A2050"/><circle cx="62" cy="43" r="6.2" fill="#2A2050"/><circle cx="38" cy="43" r="3.8" fill="#110E28"/><circle cx="62" cy="43" r="3.8" fill="#110E28"/><circle cx="40" cy="41" r="2" fill="white"/><circle cx="64" cy="41" r="2" fill="white"/><ellipse cx="50" cy="55" rx="9" ry="7" fill="#5A4878"/><ellipse cx="47" cy="53" rx="3" ry="2.2" fill="rgba(255,255,255,0.25)"/><path d="M44,62 Q50,67 56,62" stroke="#7A6898" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="26" cy="53" r="6" fill="rgba(200,180,230,0.4)"/><circle cx="74" cy="53" r="6" fill="rgba(200,180,230,0.4)"/><ellipse cx="50" cy="77" rx="14" ry="5" fill="#B8AECA"/><ellipse cx="50" cy="100" rx="17" ry="24" fill="#B8AECA"/><ellipse cx="34" cy="106" rx="7" ry="11" fill="#A898B8" transform="rotate(10 34 106)"/><ellipse cx="66" cy="106" rx="7" ry="11" fill="#A898B8" transform="rotate(-10 66 106)"/><ellipse cx="38" cy="133" rx="8" ry="11" fill="#A898B8"/><ellipse cx="62" cy="133" rx="8" ry="11" fill="#A898B8"/><ellipse cx="38" cy="141" rx="8" ry="5" fill="#8878A0"/><ellipse cx="62" cy="141" rx="8" ry="5" fill="#8878A0"/></svg>`,
+    // 8: 벨루가
+    `<svg width="100%" height="100%" viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><path d="M50,6 Q74,6 80,28 Q84,46 82,74 Q80,102 72,120 Q62,138 50,142 Q38,138 28,120 Q20,102 18,74 Q16,46 20,28 Q26,6 50,6 Z" fill="#C8E0F4" stroke="#1A1A2E" stroke-width="3.5"/><path d="M32,84 Q28,110 32,124 Q40,138 50,142 Q60,138 68,124 Q72,110 68,84" stroke="#E6F4FC" stroke-width="20" fill="none" stroke-linecap="round" opacity="0.7"/><ellipse cx="50" cy="16" rx="22" ry="14" fill="#B8D4EC"/><circle cx="36" cy="36" r="10" fill="white" stroke="#1A1A2E" stroke-width="2"/><circle cx="64" cy="36" r="10" fill="white" stroke="#1A1A2E" stroke-width="2"/><circle cx="37" cy="37" r="6.5" fill="#1A1A2E"/><circle cx="65" cy="37" r="6.5" fill="#1A1A2E"/><circle cx="39.5" cy="35" r="2.5" fill="white"/><circle cx="67.5" cy="35" r="2.5" fill="white"/><path d="M36,52 Q50,64 64,52" stroke="#1A1A2E" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="50" r="9" fill="rgba(120,190,230,0.3)"/><circle cx="78" cy="50" r="9" fill="rgba(120,190,230,0.3)"/><path d="M20,82 Q4,92 8,110 Q16,104 20,82 Z" fill="#9EC8E0" stroke="#1A1A2E" stroke-width="2.5" stroke-linejoin="round"/><path d="M80,82 Q96,92 92,110 Q84,104 80,82 Z" fill="#9EC8E0" stroke="#1A1A2E" stroke-width="2.5" stroke-linejoin="round"/><path d="M34,132 Q24,148 14,144 Q28,140 30,132 Z" fill="#9EC8E0" stroke="#1A1A2E" stroke-width="2"/><path d="M66,132 Q76,148 86,144 Q72,140 70,132 Z" fill="#9EC8E0" stroke="#1A1A2E" stroke-width="2"/><ellipse cx="50" cy="134" rx="18" ry="9" fill="#AACCE0" stroke="#1A1A2E" stroke-width="2"/></svg>`
+  ];
+
+  function getEggStageSVG(stage, c) {
+    const fc = 'rgba(50,30,40,0.58)';
+    const bl = 'rgba(255,182,193,0.5)';
+    if (stage === 0) return `<svg width="100%" height="100%" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="74" rx="36" ry="43" fill="${c.from}"/><ellipse cx="36" cy="52" rx="9" ry="13" fill="rgba(255,255,255,0.28)" transform="rotate(-18 36 52)"/><path d="M32,70 Q38,65 44,70" stroke="${fc}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M56,70 Q62,65 68,70" stroke="${fc}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M43,79 Q50,84 57,79" stroke="${fc}" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="33" cy="76" r="7" fill="${bl}"/><circle cx="67" cy="76" r="7" fill="${bl}"/><text x="62" y="52" font-family="Arial" font-size="11" fill="${fc}" font-weight="bold">z</text><text x="70" y="40" font-family="Arial" font-size="14" fill="${fc}" font-weight="bold" opacity="0.65">z</text><text x="79" y="27" font-family="Arial" font-size="17" fill="${fc}" font-weight="bold" opacity="0.35">z</text></svg>`;
+    if (stage === 1) return `<svg width="100%" height="100%" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="74" rx="36" ry="43" fill="${c.from}"/><ellipse cx="36" cy="52" rx="9" ry="13" fill="rgba(255,255,255,0.28)" transform="rotate(-18 36 52)"/><polyline points="50,31 46,43 54,50 48,60 53,68" stroke="${fc}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="54" y1="50" x2="61" y2="45" stroke="${fc}" stroke-width="2" stroke-linecap="round"/><circle cx="36" cy="70" r="10.5" fill="white"/><circle cx="36" cy="71" r="7" fill="#2A1A2A"/><circle cx="36" cy="71" r="4" fill="#111"/><circle cx="39" cy="68" r="2.5" fill="white"/><path d="M54,70 Q61,65 68,70" stroke="${fc}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M43,80 Q50,86 57,80" stroke="${fc}" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="28" cy="76" r="7" fill="${bl}"/><circle cx="67" cy="76" r="7" fill="${bl}"/></svg>`;
+    return `<svg width="100%" height="100%" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="85" rx="36" ry="30" fill="${c.from}"/><path d="M14,62 Q22,50 34,55 Q41,42 50,50 Q59,42 66,55 Q78,50 86,62 Z" fill="${c.from}"/><path d="M14,62 Q22,50 34,55 Q41,42 50,50 Q59,42 66,55 Q78,50 86,62" stroke="${fc}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="67" r="11" fill="white"/><circle cx="64" cy="67" r="11" fill="white"/><circle cx="36" cy="68" r="7.5" fill="#2A1A2A"/><circle cx="64" cy="68" r="7.5" fill="#2A1A2A"/><circle cx="36" cy="68" r="4.5" fill="#111"/><circle cx="64" cy="68" r="4.5" fill="#111"/><circle cx="39" cy="65" r="2.5" fill="white"/><circle cx="67" cy="65" r="2.5" fill="white"/><path d="M38,80 Q50,90 62,80" stroke="${fc}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="24" cy="75" r="7" fill="${bl}"/><circle cx="76" cy="75" r="7" fill="${bl}"/></svg>`;
+  }
+
+  function parseJwt(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); } catch { return {}; } }
+  const token = localStorage.getItem('token');
+  if (!token) location.href = '/';
+  const myUsername = parseJwt(token).sub || '';
+  document.getElementById('myName').textContent = myUsername;
+  function authH() { return { 'Authorization': 'Bearer ' + token }; }
+  function logout() { localStorage.clear(); location.href = '/'; }
+
+  function openChangePwModal() {
+    if (document.getElementById('pwModal')) return;
+    const m = document.createElement('div');
+    m.id = 'pwModal';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+    m.innerHTML = `
+      <div style="background:var(--st-surface);border-radius:var(--st-r-xl);padding:28px;max-width:380px;width:100%;box-shadow:var(--st-shadow-hero);">
+        <div style="font-size:1.15rem;font-weight:900;margin-bottom:16px;">🔑 비밀번호 변경</div>
+        <div class="field-wrap"><label class="field-label">현재 비밀번호</label><input type="password" id="pwCur" placeholder="현재 비밀번호"></div>
+        <div class="field-wrap"><label class="field-label">새 비밀번호 (4자 이상)</label><input type="password" id="pwNew" placeholder="새 비밀번호"></div>
+        <div id="pwErr" style="color:var(--st-error);font-size:0.8rem;font-weight:700;min-height:18px;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="nav-btn" style="flex:1;" onclick="document.getElementById('pwModal').remove()">취소</button>
+          <button class="btn-login" style="flex:1;margin:0;" onclick="submitChangePw()">변경하기</button>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m) m.remove(); });
+    setTimeout(() => document.getElementById('pwCur').focus(), 50);
+  }
+
+  async function submitChangePw() {
+    const cur = document.getElementById('pwCur').value;
+    const neu = document.getElementById('pwNew').value;
+    const err = document.getElementById('pwErr');
+    if (!cur || !neu) { err.textContent = '모든 항목을 입력하세요'; return; }
+    if (neu.length < 4) { err.textContent = '비밀번호는 4자 이상이어야 합니다'; return; }
+    try {
+      const res = await fetch('/api/change-password', {
+        method: 'POST',
+        headers: { ...authH(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current_password: cur, new_password: neu })
+      });
+      const d = await res.json();
+      if (!res.ok) { err.textContent = d.detail || '변경 실패'; return; }
+      document.getElementById('pwModal').remove();
+      alert('비밀번호가 변경되었습니다 ✅');
+    } catch { err.textContent = '서버 연결 실패'; }
+  }
+  function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function fmtMin(m) { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; if (h === 0) return r + '분'; if (r === 0) return h + '시간'; return h + '시간 ' + r + '분'; }
+
+  function getEggType(username) {
+    return Array.from(username).reduce((s,c)=>s+c.charCodeAt(0),0) % 9;
+  }
+  function getEggInfo(lifetime_minutes) {
+    const h = lifetime_minutes;
+    let stage, progress, nextMins;
+    if (h >= THRESHOLDS[3]) { stage=3; progress=100; nextMins=0; }
+    else if (h >= THRESHOLDS[2]) { stage=2; progress=(h-THRESHOLDS[2])/(THRESHOLDS[3]-THRESHOLDS[2])*100; nextMins=THRESHOLDS[3]-h; }
+    else if (h >= THRESHOLDS[1]) { stage=1; progress=(h-THRESHOLDS[1])/(THRESHOLDS[2]-THRESHOLDS[1])*100; nextMins=THRESHOLDS[2]-h; }
+    else { stage=0; progress=h/THRESHOLDS[1]*100; nextMins=THRESHOLDS[1]-h; }
+    return { stage, progress: Math.min(progress,100), nextMins };
+  }
+
+  function updateEggHero(lifetime_minutes, animal_type_override) {
+    const type = animal_type_override != null ? animal_type_override : getEggType(myUsername);
+    const { stage, progress, nextMins } = getEggInfo(lifetime_minutes);
+    const c = EGG_COLORS[type];
+    const illust = stage === 3 ? ANIMAL_SVGS[type] : getEggStageSVG(stage, c);
+    const eggEl = document.getElementById('eggBig');
+    eggEl.innerHTML = '<div style="width:76px;height:76px">' + illust + '</div>';
+    eggEl.style.background = stage === 3 ? 'linear-gradient(135deg,#f8f8ff,#fff)' : 'linear-gradient(135deg,' + c.bg + ',' + c.from + ')';
+    if (stage===3) { eggEl.classList.add('hatched'); eggEl.classList.add('animal'); }
+    document.getElementById('eggTitle').textContent = stage===3 ? ANIMAL_NAMES[type] + '!' : '내 알 🥚';
+    document.getElementById('eggStageLabel').textContent = STAGE_LABELS[stage];
+    const bar = document.getElementById('eggProgressBar');
+    bar.style.width = progress + '%';
+    bar.style.background = 'linear-gradient(90deg,' + c.ring + ',#c77dff)';
+    document.getElementById('eggProgressLabel').textContent = Math.round(progress) + '% 진행';
+    document.getElementById('eggRingSvg').style.stroke = c.ring;
+    const circ = 2*Math.PI*50;
+    document.getElementById('eggRingSvg').style.strokeDasharray = circ.toFixed(1);
+    document.getElementById('eggRingSvg').style.strokeDashoffset = (circ*(1-progress/100)).toFixed(1);
+    if (stage < 3 && nextMins > 0) {
+      const h = Math.floor(nextMins/60), m = Math.round(nextMins%60);
+      document.getElementById('eggNext').textContent = '다음 단계까지 ' + (h>0?h+'시간 ':'') + m + '분 더 공부하면!';
+    } else if (stage===3) {
+      document.getElementById('eggNext').textContent = '완전히 부화했어요! 🎊';
+    }
+  }
+
+  async function loadStats(days, btn) {
+    try {
+    if (btn) { document.querySelectorAll('.period-btn').forEach(function(b){b.classList.remove('active');}); btn.classList.add('active'); }
+    document.getElementById('periodLabel').textContent = days;
+    const res = await fetch('/api/my-stats?days=' + days, { headers: authH() });
+    if (res.status === 401) { localStorage.clear(); location.href = '/'; return; }
+    const d = await res.json();
+    const totalMins = d.total_minutes;
+    document.getElementById('totalHours').textContent = Math.floor(totalMins/60) + 'h ' + Math.round(totalMins%60) + 'm';
+    document.getElementById('totalMinutes').textContent = fmtMin(totalMins) + ' 총합';
+    document.getElementById('attendDays').textContent = d.attend_days + '일';
+    document.getElementById('attendRate').textContent = '전체 ' + days + '일 중 ' + Math.round(d.attend_days/days*100) + '%';
+    document.getElementById('currentStreak').textContent = d.current_streak;
+    document.getElementById('maxStreak').textContent = d.max_streak;
+
+    // 평생 누적은 /api/stats에서 가져오기 (별도 요청)
+    const statsRes = await fetch('/api/stats?period=daily', { headers: authH() });
+    if (statsRes.ok) {
+      const statsData = await statsRes.json();
+      const myEntry = statsData.find(function(u){return u.username===myUsername;});
+      if (myEntry) {
+        updateEggHero(myEntry.lifetime_minutes || 0, myEntry.animal_type);
+        if (myEntry.animal_type != null) { wardrobeData.myAnimalType = myEntry.animal_type; renderCharPreview(); }
+      } else {
+        // 오늘 활동 없는 경우 - /api/my-lifetime으로 실제 누적 시간 조회
+        const ltRes = await fetch('/api/my-lifetime', { headers: authH() });
+        if (ltRes.ok) {
+          const ltData = await ltRes.json();
+          updateEggHero(ltData.lifetime_minutes || 0, ltData.animal_type);
+          if (ltData.animal_type != null) { wardrobeData.myAnimalType = ltData.animal_type; renderCharPreview(); }
+        } else {
+          updateEggHero(0, null);
+        }
+      }
+    }
+
+    const chart = document.getElementById('dailyChart');
+    const maxSecs = Math.max.apply(null, d.daily.map(function(x){return x.active_seconds;}).concat([1]));
+    const goal = d.daily_goal_minutes * 60;
+    chart.innerHTML = d.daily.map(function(item) {
+      const pct = Math.max(item.active_seconds/maxSecs*100, item.active_seconds>0?4:0);
+      const gp = Math.min(item.active_seconds/goal*100,100);
+      const color = gp>=100?'linear-gradient(180deg,#6bcb77,#3a9b44)':gp>=50?'linear-gradient(180deg,#ff8fab,#c77dff)':item.active_seconds>0?'linear-gradient(180deg,#ddd0ee,#c4b5d5)':'#f0eaf8';
+      return '<div class="day-col"><div class="tip">' + esc(item.date) + '\n' + fmtMin(item.active_minutes) + ' · 목표 ' + Math.round(gp) + '%</div>'
+        + '<div class="day-bar" style="height:' + pct + '%;background:' + color + '"></div>'
+        + '<div class="day-label">' + esc(item.date.slice(8)) + '</div></div>';
+    }).join('');
+
+    const weekGrid = document.getElementById('weeklyGrid');
+    weekGrid.innerHTML = d.weekly.map(function(w, i) {
+      const label = i===0?'이번 주':i+'주 전';
+      const gw = d.daily_goal_minutes*7;
+      const rate = Math.min(Math.round(w.active_minutes/gw*100),100);
+      const color = rate>=100?'#6bcb77':rate>=50?'#ff8fab':'#ddd0ee';
+      return '<div class="week-card"><div class="week-label">' + label + '</div>'
+        + '<div class="week-date">' + w.start.slice(5) + ' ~ ' + w.end.slice(5) + '</div>'
+        + '<div class="week-value">' + fmtMin(w.active_minutes) + '</div>'
+        + '<div class="week-sub">목표 ' + rate + '%</div>'
+        + '<div class="goal-bar-wrap"><div class="goal-bar" style="width:' + rate + '%;background:' + color + '"></div></div></div>';
+    }).join('');
+    } catch { /* 네트워크 오류 시 무시 */ }
+  }
+
+  async function loadHeatmap() {
+    try {
+      const res = await fetch('/api/my-stats?days=365', { headers: authH() });
+      if (!res.ok) return;
+      const d = await res.json();
+      const goal = d.daily_goal_minutes * 60;
+      const daily = d.daily; // 365 items, oldest first
+
+      // daily를 날짜 맵으로 변환
+      const dayMap = {};
+      daily.forEach(function(item) { dayMap[item.date] = item.active_seconds; });
+
+      // 오늘 기준으로 53주 x 7일 그리드 구성 (GitHub 스타일)
+      const today = new Date();
+      // 그리드는 오늘이 속한 주의 토요일부터 거꾸로 53주
+      const todayDay = today.getDay(); // 0=일, 6=토
+      // 그리드 시작일: 오늘로부터 (53*7 - (6 - todayDay) - 1)일 전의 일요일
+      const gridEnd = new Date(today);
+      gridEnd.setDate(gridEnd.getDate() + (6 - todayDay)); // 이번주 토요일
+      const gridStart = new Date(gridEnd);
+      gridStart.setDate(gridEnd.getDate() - 53*7 + 1);
+
+      const weeks = [];
+      let cur = new Date(gridStart);
+      const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const monthPositions = [];
+      let weekIdx = 0;
+      while (cur <= gridEnd) {
+        const week = [];
+        for (let i = 0; i < 7; i++) {
+          const iso = cur.toISOString().split('T')[0];
+          const secs = dayMap[iso] || 0;
+          const isFuture = cur > today;
+          week.push({ date: iso, secs, isFuture, day: i, month: cur.getMonth() });
+          if (i === 0 && (weekIdx === 0 || cur.getDate() <= 7)) {
+            monthPositions.push({ weekIdx, month: cur.getMonth() });
+          }
+          cur.setDate(cur.getDate() + 1);
+        }
+        weeks.push(week);
+        weekIdx++;
+      }
+
+      function cellColor(secs, isFuture) {
+        if (isFuture) return '#f0eaf8';
+        if (secs === 0) return 'rgba(200,180,220,0.2)';
+        const ratio = Math.min(secs / goal, 1);
+        if (ratio >= 1) return '#6bcb77';
+        if (ratio >= 0.6) return '#ff8fab';
+        if (ratio >= 0.3) return '#ffd166';
+        return '#ddd0ee';
+      }
+
+      // 월 라벨
+      const monthLabelHtml = weeks.map(function(week, wi) {
+        const first = week[0];
+        const show = wi === 0 || (first.day === 0 && first.date.slice(8) <= '07');
+        return '<div style="min-width:16px;font-size:0.62rem;font-weight:700;color:var(--muted)">' + (show ? MONTH_NAMES[first.month] : '') + '</div>';
+      }).join('');
+
+      const gridHtml = weeks.map(function(week) {
+        const cells = week.map(function(cell) {
+          const mins = Math.round(cell.secs / 60);
+          const title = cell.date + ': ' + fmtMin(mins);
+          return '<div class="heatmap-cell" style="background:' + cellColor(cell.secs, cell.isFuture) + '" title="' + esc(title) + '"></div>';
+        }).join('');
+        return '<div class="heatmap-week">' + cells + '</div>';
+      }).join('');
+
+      document.getElementById('heatmapContainer').innerHTML =
+        '<div class="heatmap-month-labels" style="display:flex;gap:3px;margin-bottom:4px">' + monthLabelHtml + '</div>' +
+        '<div class="heatmap-grid">' + gridHtml + '</div>' +
+        '<div class="heatmap-legend"><span>적음</span>' +
+        ['rgba(200,180,220,0.2)','#ddd0ee','#ffd166','#ff8fab','#6bcb77'].map(function(c){
+          return '<div class="heatmap-cell" style="background:' + c + '"></div>';
+        }).join('') +
+        '<span>많음</span></div>';
+
+      // 요일별 평균 패턴 (365일 데이터 재활용)
+      const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 월~일
+      const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
+      const dayTotals = new Array(7).fill(0);
+      const dayCounts = new Array(7).fill(0);
+      daily.forEach(function(item) {
+        const dow = new Date(item.date).getUTCDay(); // 0=Sun...6=Sat
+        dayTotals[dow] += item.active_seconds;
+        dayCounts[dow]++;
+      });
+      const dayAvgs = DAY_ORDER.map(function(dow) {
+        return dayCounts[dow] > 0 ? Math.round(dayTotals[dow] / dayCounts[dow] / 60) : 0;
+      });
+      const maxAvg = Math.max.apply(null, dayAvgs.concat([1]));
+      const bestIdx = dayAvgs.reduce(function(best, val, i) { return val > dayAvgs[best] ? i : best; }, 0);
+      const wdSection = document.getElementById('weekdaySection');
+      if (wdSection) {
+        wdSection.style.display = '';
+        document.getElementById('weekdayChart').innerHTML = dayAvgs.map(function(avg, i) {
+          const pct = Math.max(avg / maxAvg * 100, avg > 0 ? 5 : 0);
+          const color = avg >= d.daily_goal_minutes ? 'linear-gradient(180deg,#6bcb77,#3a9b44)' : avg > 0 ? 'linear-gradient(180deg,#ff8fab,#c77dff)' : '#f0eaf8';
+          return '<div class="weekday-col"><div class="weekday-value">' + (avg > 0 ? fmtMin(avg) : '-') + '</div>'
+            + '<div class="weekday-bar" style="height:' + pct + '%;background:' + color + '"></div>'
+            + '<div class="weekday-label">' + DAY_NAMES[i] + '</div></div>';
+        }).join('');
+        document.getElementById('weekdayInsight').textContent = dayAvgs[bestIdx] > 0
+          ? DAY_NAMES[bestIdx] + '요일에 평균 ' + fmtMin(dayAvgs[bestIdx]) + '으로 가장 많이 공부해요!'
+          : '아직 데이터가 부족해요';
+      }
+    } catch { /* 히트맵 로드 실패 시 무시 */ }
+  }
+
+  async function loadAbsenceStats() {
+    try {
+      const res = await fetch('/api/my-absence-stats?days=30', { headers: authH() });
+      if (!res.ok) return;
+      const d = await res.json();
+      const section = document.getElementById('absenceSection');
+      if (!section) return;
+      section.style.display = '';
+      const h = Math.floor(d.total_absence_minutes / 60);
+      const m = Math.round(d.total_absence_minutes % 60);
+      document.getElementById('absenceGrid').innerHTML =
+        '<div class="absence-stat"><div class="absence-stat-val">' + d.total_absence_count + '회</div><div class="absence-stat-label">총 외출 횟수</div></div>' +
+        '<div class="absence-stat"><div class="absence-stat-val">' + (h > 0 ? h + 'h ' : '') + m + 'm</div><div class="absence-stat-label">총 외출 시간</div></div>' +
+        '<div class="absence-stat"><div class="absence-stat-val">' + fmtMin(d.avg_per_outing) + '</div><div class="absence-stat-label">외출당 평균</div></div>';
+    } catch {}
+  }
+
+  function updateNotionLink(url) {
+    const link = document.getElementById('goalNotionLink');
+    if (url && /^https?:\/\//i.test(url)) {
+      link.href = url;
+      link.style.display = 'inline-block';
+    } else {
+      link.style.display = 'none';
+    }
+  }
+  async function loadGoalNote() {
+    try {
+      const res = await fetch('/api/goal-note', { headers: authH() });
+      if (!res.ok) return;
+      const d = await res.json();
+      document.getElementById('goalText').value = d.goal_text || '';
+      document.getElementById('goalNotion').value = d.notion_url || '';
+      document.getElementById('goalAchievement').value = d.achievement || '';
+      updateNotionLink(d.notion_url);
+    } catch {}
+  }
+  async function saveGoalNote() {
+    const btn = document.getElementById('goalSaveBtn');
+    const msg = document.getElementById('goalSaveMsg');
+    const body = {
+      goal_text: document.getElementById('goalText').value,
+      notion_url: document.getElementById('goalNotion').value || null,
+      achievement: document.getElementById('goalAchievement').value,
+    };
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/goal-note', {
+        method: 'POST',
+        headers: { ...authH(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.status === 401) { localStorage.clear(); location.href = '/'; return; }
+      if (!res.ok) { msg.style.color = 'var(--st-error)'; msg.textContent = '저장 실패'; return; }
+      const d = await res.json();
+      updateNotionLink(d.notion_url);
+      msg.style.color = '#27ae60';
+      msg.textContent = '저장됐어요 ✅';
+      setTimeout(function() { msg.textContent = ''; }, 2500);
+    } catch {
+      msg.style.color = 'var(--st-error)';
+      msg.textContent = '서버 연결 실패';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  document.getElementById('goalNotion').addEventListener('input', function() { updateNotionLink(this.value); });
+
+  loadStats(30);
+  loadHeatmap();
+  loadAbsenceStats();
+  loadGoalNote();
+
+  // ── 옷장 / 상점 ────────────────────────────────────────────────
+  let wardrobeData = { shop: null, inventory: null, equip: {}, myAnimalType: null, myPoints: 0 };
+  let currentWardrobeTab = 'shop';
+
+  const SLOT_ORDER = ['hat', 'top', 'accessory', 'background', 'title'];
+  const SLOT_LABELS = { hat: '🎩 모자', top: '👕 상의', accessory: '✨ 액세서리', background: '🌌 배경', title: '🏅 칭호' };
+
+  function titleColor(item) {
+    return (item && item.meta && item.meta.color) ? item.meta.color : '#8b7bb8';
+  }
+
+  // 칭호는 SVG가 없으므로 텍스트 칩으로, 나머지는 펫 실루엣 위에 SVG를 겹쳐 보여준다
+  function itemThumb(item) {
+    if (item.slot === 'title') {
+      return '<div class="item-card-img"><span class="char-title-chip" style="color:' + esc(titleColor(item)) + '">'
+        + esc(item.name) + '</span></div>';
+    }
+    const behind = item.slot === 'background'
+      ? ''  // 배경은 펫 실루엣을 덮으므로 겹쳐 그리지 않음
+      : '<div style="position:absolute;inset:0;opacity:0.18">' + (ANIMAL_FULL_SVGS[getEggType(myUsername)] || '') + '</div>';
+    return '<div class="item-card-img"><div style="position:relative;width:60px;height:60px">'
+      + behind
+      + '<div style="position:absolute;inset:0">' + item.svg_data + '</div>'
+      + '</div></div>';
+  }
+
+  function renderCharPreview() {
+    const type = wardrobeData.myAnimalType != null ? wardrobeData.myAnimalType : getEggType(myUsername);
+    document.getElementById('layerBase').innerHTML = ANIMAL_FULL_SVGS[type] || '';
+    ['hat', 'top', 'accessory', 'background'].forEach(function(slot) {
+      const eq = wardrobeData.equip[slot];
+      const layerId = 'layer' + slot.charAt(0).toUpperCase() + slot.slice(1);
+      document.getElementById(layerId).innerHTML = eq ? eq.svg_data : '';
+    });
+    // 칭호는 프레임 밖 칩으로 표시
+    const t = wardrobeData.equip['title'];
+    const chip = document.getElementById('charTitleChip');
+    if (t) {
+      chip.textContent = t.name;
+      chip.style.color = titleColor(t);
+      chip.style.display = '';
+    } else {
+      chip.style.display = 'none';
+    }
+    document.getElementById('myPointsDisplay').textContent = wardrobeData.myPoints.toLocaleString();
+  }
+
+  function switchWardrobeTab(tab, btn) {
+    currentWardrobeTab = tab;
+    document.querySelectorAll('.wardrobe-tab').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    ['wardrobeShop', 'wardrobeGacha', 'wardrobeInventory', 'wardrobeAnimal', 'wardrobeLog'].forEach(function(id) {
+      document.getElementById(id).style.display = 'none';
+    });
+    if (tab === 'shop') { document.getElementById('wardrobeShop').style.display = ''; renderShop(); }
+    else if (tab === 'gacha') { document.getElementById('wardrobeGacha').style.display = ''; renderGacha(); }
+    else if (tab === 'inventory') { document.getElementById('wardrobeInventory').style.display = ''; renderInventory(); }
+    else if (tab === 'animal') { document.getElementById('wardrobeAnimal').style.display = ''; renderAnimalShop(); }
+    else if (tab === 'log') { document.getElementById('wardrobeLog').style.display = ''; renderPointLog(); }
+  }
+
+  function renderShop() {
+    const el = document.getElementById('wardrobeShop');
+    if (!wardrobeData.shop) { el.innerHTML = '<div class="empty-inventory">로딩 중...</div>'; return; }
+    let html = '';
+    SLOT_ORDER.forEach(function(slot) {
+      const items = wardrobeData.shop.filter(function(i) { return i.slot === slot; });
+      if (!items.length) return;
+      html += '<div class="slot-label">' + SLOT_LABELS[slot] + '</div><div class="item-grid">';
+      items.forEach(function(item) {
+        const owned = item.owned;
+        const equipped = wardrobeData.equip[slot] && wardrobeData.equip[slot].item_id === item.id;
+        const canBuy = !owned && wardrobeData.myPoints >= item.price;
+        html += '<div class="item-card' + (equipped ? ' equipped' : owned ? ' owned' : '') + '" onclick="' + (owned ? 'equipItem(' + item.id + ',\'' + slot + '\')' : 'buyItem(' + item.id + ')') + '">';
+        if (equipped) html += '<span class="item-card-badge badge-equipped">착용 중</span>';
+        else if (owned) html += '<span class="item-card-badge badge-owned">보유</span>';
+        html += itemThumb(item);
+        html += '<div class="item-card-name">' + esc(item.name) + '</div>';
+        html += '<div class="item-card-price">' + (owned ? (equipped ? '✓ 착용' : '클릭해서 착용') : (canBuy ? item.price + ' 💎' : '<span style="color:var(--muted)">' + item.price + ' 💎</span>')) + '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    el.innerHTML = html || '<div class="empty-inventory">등록된 아이템이 없어요</div>';
+  }
+
+  function renderInventory() {
+    const el = document.getElementById('wardrobeInventory');
+    if (!wardrobeData.inventory) { el.innerHTML = '<div class="empty-inventory">로딩 중...</div>'; return; }
+    if (!wardrobeData.inventory.length) { el.innerHTML = '<div class="empty-inventory">아직 보유한 아이템이 없어요 💎<br>상점에서 아이템을 구매해보세요!</div>'; return; }
+    const grouped = {};
+    wardrobeData.inventory.forEach(function(item) {
+      if (!grouped[item.slot]) grouped[item.slot] = [];
+      grouped[item.slot].push(item);
+    });
+    let html = '';
+    SLOT_ORDER.forEach(function(slot) {
+      if (!grouped[slot]) return;
+      html += '<div class="slot-label">' + SLOT_LABELS[slot] + '</div><div class="item-grid">';
+      grouped[slot].forEach(function(item) {
+        const equipped = item.equipped;
+        html += '<div class="item-card' + (equipped ? ' equipped' : '') + '" onclick="toggleEquip(' + item.item_id + ',\'' + item.slot + '\',' + equipped + ')">';
+        if (equipped) html += '<span class="item-card-badge badge-equipped">착용 중</span>';
+        html += itemThumb(item);
+        html += '<div class="item-card-name">' + esc(item.name) + '</div>';
+        html += '<div class="item-card-price">' + (equipped ? '클릭해서 해제' : '클릭해서 착용') + '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderPointLog() {
+    const el = document.getElementById('wardrobeLog');
+    fetch('/api/my-points', { headers: authH() }).then(function(r) { return r.json(); }).then(function(d) {
+      wardrobeData.myPoints = d.points;
+      document.getElementById('myPointsDisplay').textContent = d.points.toLocaleString();
+      if (!d.logs.length) { el.innerHTML = '<div class="empty-inventory">포인트 내역이 없어요</div>'; return; }
+      el.innerHTML = d.logs.map(function(l) {
+        const color = l.amount > 0 ? '#27ae60' : '#e74c3c';
+        const sign = l.amount > 0 ? '+' : '';
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">'
+          + '<div><div style="font-size:0.82rem;font-weight:700;color:var(--text)">' + esc(l.reason) + '</div>'
+          + '<div style="font-size:0.72rem;color:var(--muted)">' + esc(l.created_at) + '</div></div>'
+          + '<div style="font-size:0.9rem;font-weight:900;color:' + color + '">' + sign + l.amount + ' 💎</div></div>';
+      }).join('');
+    }).catch(function() { el.innerHTML = '<div class="empty-inventory">로드 실패</div>'; });
+  }
+
+  async function buyItem(itemId) {
+    const item = wardrobeData.shop && wardrobeData.shop.find(function(i) { return i.id === itemId; });
+    if (item) {
+      if (wardrobeData.myPoints < item.price) { alert('💎 포인트가 부족해요'); return; }
+      if (!confirm('"' + item.name + '"을(를) ' + item.price + '💎에 구매할까요?')) return;
+    }
+    try {
+      const res = await fetch('/api/shop/buy/' + itemId, { method: 'POST', headers: authH() });
+      const d = await res.json();
+      if (!res.ok) { alert(d.detail || '구매 실패'); return; }
+      wardrobeData.myPoints = d.remaining_points;
+      document.getElementById('myPointsDisplay').textContent = d.remaining_points.toLocaleString();
+      await loadWardrobe();
+      renderShop();
+    } catch { alert('오류가 발생했어요'); }
+  }
+
+  async function equipItem(itemId, slot) {
+    const equipped = wardrobeData.equip[slot] && wardrobeData.equip[slot].item_id === itemId;
+    await toggleEquip(itemId, slot, equipped);
+    renderShop();
+  }
+
+  async function toggleEquip(itemId, slot, isEquipped) {
+    try {
+      const body = isEquipped ? { slot: slot, item_id: null } : { slot: slot, item_id: itemId };
+      const res = await fetch('/api/equip', { method: 'POST', headers: { ...authH(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) { const d = await res.json(); alert(d.detail || '오류'); return; }
+      const equipRes = await fetch('/api/equip', { headers: authH() });
+      wardrobeData.equip = await equipRes.json();
+      const invRes = await fetch('/api/inventory', { headers: authH() });
+      wardrobeData.inventory = await invRes.json();
+      renderCharPreview();
+      renderInventory();
+    } catch { alert('오류가 발생했어요'); }
+  }
+
+  async function loadWardrobe() {
+    try {
+      const [shopRes, invRes, equipRes, pointsRes] = await Promise.all([
+        fetch('/api/shop', { headers: authH() }),
+        fetch('/api/inventory', { headers: authH() }),
+        fetch('/api/equip', { headers: authH() }),
+        fetch('/api/my-points', { headers: authH() }),
+      ]);
+      const shopData = await shopRes.json();
+      wardrobeData.shop = shopData.items;
+      wardrobeData.myPoints = shopData.my_points;
+      wardrobeData.gacha = shopData.gacha || { cost: 150, refund: 75 };
+      wardrobeData.inventory = await invRes.json();
+      wardrobeData.equip = await equipRes.json();
+      renderCharPreview();
+      renderShop();
+    } catch {}
+  }
+
+  // ── 뽑기 ──────────────────────────────────────────────────────
+  let gachaRolling = false;
+
+  function renderGacha(resultHtml) {
+    const el = document.getElementById('wardrobeGacha');
+    const g = wardrobeData.gacha || { cost: 150, refund: 75 };
+    const broke = wardrobeData.myPoints < g.cost;
+    let html = '<div class="gacha-box">';
+    html += '<div class="gacha-ball' + (gachaRolling ? ' rolling' : '') + '" id="gachaBall">🎲</div>';
+    html += '<div class="gacha-desc">랜덤 아이템 1개를 뽑아요<br>이미 가진 아이템이면 <strong>' + g.refund + '💎</strong> 돌려드려요</div>';
+    html += '<button class="gacha-btn" id="gachaBtn" onclick="doGacha()"' + (gachaRolling || broke ? ' disabled' : '') + '>'
+      + (gachaRolling ? '뽑는 중...' : broke ? '💎 부족 (' + g.cost + ' 필요)' : '🎲 뽑기 (' + g.cost + '💎)') + '</button>';
+    html += (resultHtml || '');
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  async function doGacha() {
+    if (gachaRolling) return;
+    gachaRolling = true;
+    renderGacha();
+    try {
+      // 연출용 최소 대기와 요청을 동시에 (응답이 빨라도 애니메이션이 보이도록)
+      const [res] = await Promise.all([
+        fetch('/api/shop/gacha', { method: 'POST', headers: authH() }),
+        new Promise(function(r) { setTimeout(r, 700); }),
+      ]);
+      const d = await res.json();
+      gachaRolling = false;
+      if (!res.ok) { renderGacha(); alert(d.detail || '뽑기 실패'); return; }
+
+      wardrobeData.myPoints = d.remaining_points;
+      let r = '<div class="gacha-result">';
+      r += itemThumb(d.item);
+      r += '<div class="gacha-result-name">' + esc(d.item.name) + '</div>';
+      r += '<div class="gacha-result-tag" style="color:' + (d.duplicate ? 'var(--muted)' : 'var(--primary)') + '">'
+        + (d.duplicate ? '중복이라 ' + d.refund + '💎 환급됐어요' : '✨ 새 아이템 획득!') + '</div>';
+      r += '<div class="gacha-result-tag" style="color:var(--muted)">남은 보석: ' + d.remaining_points.toLocaleString() + '💎</div>';
+      r += '</div>';
+
+      await loadWardrobe();   // 인벤토리/보유표시 갱신
+      renderGacha(r);
+    } catch {
+      gachaRolling = false;
+      renderGacha();
+      alert('오류가 발생했어요');
+    }
+  }
+
+  async function renderAnimalShop() {
+    const el = document.getElementById('wardrobeAnimal');
+    el.innerHTML = '<div class="empty-inventory">로딩 중...</div>';
+    try {
+      const res = await fetch('/api/shop/animal-prices', { headers: authH() });
+      const d = await res.json();
+      const canAfford = d.my_points >= d.cost;
+      let html = '<div style="font-size:0.82rem;font-weight:700;color:var(--text-light);margin-bottom:12px">포인트 <strong style="color:var(--primary)">' + d.cost + ' 💎</strong>를 소비해서 새 캐릭터로 변경할 수 있어요.<br><span style="color:var(--muted);font-size:0.75rem">⚠️ 변경하면 알이 처음부터 다시 시작돼요!</span></div>';
+      html += '<div class="item-grid">';
+      d.animals.forEach(function(a) {
+        const isCurrent = a.type === d.current_animal || (d.current_animal == null && a.type === getEggType(myUsername));
+        html += '<div class="item-card' + (isCurrent ? ' equipped' : '') + '" onclick="' + (isCurrent ? '' : 'changeAnimal(' + a.type + ')') + '" style="' + (isCurrent ? 'cursor:default' : '') + '">';
+        if (isCurrent) html += '<span class="item-card-badge badge-equipped">현재</span>';
+        html += '<div class="item-card-img"><div style="width:60px;height:90px;overflow:hidden">' + (ANIMAL_FULL_SVGS[a.type] || '') + '</div></div>';
+        html += '<div class="item-card-name">' + esc(a.name) + '</div>';
+        html += '<div class="item-card-price">' + (isCurrent ? '현재 캐릭터' : (canAfford ? d.cost + ' 💎' : '<span style="color:var(--muted)">' + d.cost + ' 💎</span>')) + '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+      el.innerHTML = html;
+    } catch { el.innerHTML = '<div class="empty-inventory">로드 실패</div>'; }
+  }
+
+  async function changeAnimal(animalType) {
+    if (!confirm(ANIMAL_NAMES[animalType] + ' 알로 변경할까요?\n⚠️ 알이 처음부터 다시 시작돼요! 500💎 소비')) return;
+    try {
+      const res = await fetch('/api/shop/change-animal', { method:'POST', headers:{ ...authH(), 'Content-Type':'application/json' }, body:JSON.stringify({animal_type:animalType}) });
+      const d = await res.json();
+      if (!res.ok) { alert(d.detail || '변경 실패'); return; }
+      alert(d.message);
+      wardrobeData.myAnimalType = animalType;
+      wardrobeData.myPoints -= 500;
+      document.getElementById('myPointsDisplay').textContent = wardrobeData.myPoints.toLocaleString();
+      renderCharPreview();
+      renderAnimalShop();
+      location.reload(); // 알 부화 진행도 새로고침
+    } catch { alert('오류가 발생했어요'); }
+  }
+
+  loadWardrobe();
+</script>
+
+</body>
+</html>
