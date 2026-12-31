@@ -53,7 +53,7 @@ sudo apt install python3 python3-pip python3-venv
 ### 2. 프로젝트 클론
 
 ```bash
-git clone https://github.com/dml113/study-tracker.git
+git clone https://github.com/worldskills-korea/study-tracker.git
 cd study-tracker/server
 ```
 
@@ -187,4 +187,4 @@ client\build.bat
 
 ## 라이선스
 
-MIT
+[MIT](LICENSE)
